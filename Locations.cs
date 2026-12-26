@@ -35,7 +35,6 @@ internal static class Locations
                 var native = Resolve(id);
                 if (native == null || !seen.Add(id)) continue;
                 string label = wrapper.Name;
-                if (string.IsNullOrWhiteSpace(label)) label = native.LocationName;
                 if (!string.IsNullOrWhiteSpace(label)) result.Add(new Option(id, label));
             }
             catch (Exception error) { Core.Warn("Skipping unusable meeting point", error); }

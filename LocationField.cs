@@ -1,118 +1,141 @@
 using ScheduleOne.UI.Phone.Messages;
-using UnityEngine;
 using TMPro;
-using UnityEngine.UI;
+using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace OnMyTerms;
 
 internal sealed class LocationField
 {
+    private const int VisibleRows = 6;
     private const float RowHeight = 54;
     private RectTransform? root;
-    private Component sample = null!;
+    private TMP_FontAsset font = null!;
     private ColorBlock colors;
     private readonly List<Button> controls = new();
+    private EventTrigger.Entry? wheel;
 
     internal void Show(DealWindowSelector selector, List<Locations.Option> options, string original, Action<string?> select)
     {
-        sample = selector.CurrentTimeLabel;
+        var sample = selector.CurrentTimeLabel;
+        font = sample.font;
         colors = selector.MorningButton.Button.colors;
-        // The time label is nested under CurrentTime on the localized prefab.
-        // Find the first shared panel with the wheel without relying on object names.
         var common = sample.transform.parent;
         while (common != null && !selector.MorningButton.transform.IsChildOf(common))
             common = common.parent;
         if (common == null || !common.IsChildOf(selector.transform))
             throw new InvalidOperationException("No shared scheduling panel.");
         var parent = common.GetComponent<RectTransform>();
-        if (parent == null || parent.rect.width < 400 || parent.rect.height < 700 || parent.rect.height > 800)
+        if (parent == null || parent.rect.width < 480 || parent.rect.height < 700 || parent.rect.height > 800)
             throw new InvalidOperationException("Unexpected scheduling panel dimensions.");
 
-        // The wheel ends 45 units above the content edge. Use the lower phone margin.
-        root = Box(parent, "Meeting Location", parent.rect.width - 20, 84, -24);
-        root.anchorMin = root.anchorMax = new Vector2(.5f, 0);
-        root.anchoredPosition = new Vector2(0, -22);
-        Label(root, "Meeting Location", 23, 30, 27);
-        var panel = Box(root, "Locations", root.rect.width, RowHeight * 8, 256);
-        panel.gameObject.AddComponent<Image>().color = new Color(.10f, .13f, .17f, 1);
-        panel.gameObject.AddComponent<RectMask2D>();
-        var scroll = panel.gameObject.AddComponent<ScrollRect>();
-        scroll.horizontal = false;
-        scroll.movementType = ScrollRect.MovementType.Clamped;
-        scroll.scrollSensitivity = 42;
-        scroll.viewport = panel;
-        var content = Box(panel, "Options", panel.rect.width, RowHeight * (options.Count + 1), 0);
-        content.anchorMin = content.anchorMax = content.pivot = new Vector2(.5f, 1);
-        content.anchoredPosition = Vector2.zero;
-        scroll.content = content;
-        string defaultLabel = "Customer's Choice";
+        // Share the clock's line. Keep the wheel and the conversation buttons clear.
+        float width = parent.rect.width;
+        root = Box(parent, "Meeting Location", width, parent.rect.height, 0, 0);
+        float top = parent.rect.height / 2;
+        var header = Box(root, "Meeting point", width - 210, 94, 85, top - 210);
+        var title = Label(header, "Meeting Location", 24, 32, 30);
+        title.color = new Color(.28f, .30f, .33f, 1);
+        string originalName = "Customer's Choice";
         foreach (var option in options)
-            if (option.Id == original) defaultLabel += " — " + option.Label;
-        var field = Row(root, defaultLabel + "  ▼", -15, () => panel.gameObject.SetActive(!panel.gameObject.activeSelf));
+            if (option.Id == original) originalName = option.Label;
+
+        // Render only the visible buttons. No clipping mask or off-screen content
+        // transform is needed on the phone's canvas.
+        int count = Math.Min(VisibleRows, options.Count);
+        int last = options.Count - count;
+        int first = 0;
+        float height = (count + 2) * RowHeight;
+        var panel = Box(root, "Locations", width - 20, height, 0, top - 264 - height / 2);
+        panel.gameObject.AddComponent<Image>().color = new Color(.10f, .13f, .17f, 1);
+        var field = Row(header, originalName + "  ▼", -16, () =>
+        {
+            panel.gameObject.SetActive(!panel.gameObject.activeSelf);
+            Core.Trace($"Location list open={panel.gameObject.activeSelf}, {options.Count} locations");
+        });
+
         void Pick(string? id, string label)
         {
             panel.gameObject.SetActive(false);
-            field(label + "  ▼");
+            field.text = label + "  ▼";
             select(id);
         }
-        Row(content, defaultLabel, (content.rect.height - RowHeight) / 2, () => Pick(null, defaultLabel));
-        int index = 1;
-        foreach (var option in options)
+
+        float firstY = (height - RowHeight) / 2;
+        Row(panel, "Customer's Choice — " + originalName, firstY, () => Pick(null, originalName));
+        var labels = new List<TextMeshProUGUI>();
+        for (int i = 0; i < count; i++)
         {
-            var item = option;
-            Row(content, item.Label, (content.rect.height - RowHeight) / 2 - RowHeight * index++,
-                () => Pick(item.Id, item.Label));
+            int slot = i;
+            labels.Add(Row(panel, options[i].Label, firstY - (i + 1) * RowHeight, () =>
+            {
+                var item = options[first + slot];
+                Pick(item.Id, item.Label);
+            }));
         }
+
+        var footer = Box(panel, "Navigation", panel.rect.width, RowHeight, 0, -firstY);
+        float third = footer.rect.width / 3;
+        var range = Label(footer, "", 23, RowHeight, 0);
+        void Scroll(int delta)
+        {
+            first = Math.Max(0, Math.Min(last, first + delta));
+            for (int i = 0; i < count; i++) labels[i].text = options[first + i].Label;
+            range.text = $"{first + 1}–{first + count} / {options.Count}";
+        }
+        if (last > 0)
+        {
+            var back = Box(footer, "Previous", third, RowHeight, -third, 0);
+            var next = Box(footer, "Next", third, RowHeight, third, 0);
+            Row(back, "Previous", 0, () => Scroll(-count));
+            Row(next, "Next", 0, () => Scroll(count));
+            wheel = new EventTrigger.Entry { eventID = EventTriggerType.Scroll };
+            wheel.callback.AddListener(new UnityAction<BaseEventData>(data =>
+            {
+                try
+                {
+                    var delta = ((PointerEventData)data).scrollDelta.y;
+                    if (delta != 0) Scroll(delta > 0 ? -1 : 1);
+                }
+                catch (Exception error) { Core.Warn("Use Previous and Next to browse locations", error); }
+            }));
+            panel.gameObject.AddComponent<EventTrigger>().triggers.Add(wheel);
+        }
+        Scroll(0);
         panel.gameObject.SetActive(false);
     }
 
-    private static RectTransform Box(RectTransform parent, string name, float width, float height, float y)
+    private static RectTransform Box(RectTransform parent, string name, float width, float height, float x, float y)
     {
-        var obj = new GameObject(name);
-        var rect = obj.AddComponent<RectTransform>();
+        var rect = new GameObject(name).AddComponent<RectTransform>();
         rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
         rect.sizeDelta = new Vector2(width, height);
-        rect.anchoredPosition = new Vector2(0, y);
+        rect.anchoredPosition = new Vector2(x, y);
         return rect;
     }
 
-    private Action<string> Label(RectTransform parent, string value, int size, float height = 0, float y = 0)
+    private TextMeshProUGUI Label(RectTransform parent, string value, int size, float height, float y)
     {
-        var rect = Box(parent, "Label", parent.rect.width - 16, height == 0 ? parent.rect.height : height, y);
-        var modern = sample.GetComponent<TextMeshProUGUI>();
-        if (modern != null)
-        {
-            var tmp = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            tmp.raycastTarget = false;
-            tmp.font = modern.font;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.enableAutoSizing = true;
-            tmp.fontSizeMin = 14;
-            tmp.fontSizeMax = size;
-            tmp.richText = false;
-            tmp.text = value;
-            return next => tmp.text = next;
-        }
-        var legacy = sample.GetComponent<Text>();
-        var text = rect.gameObject.AddComponent<Text>();
+        var rect = Box(parent, "Label", parent.rect.width - 12, height, 0, y);
+        var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
         text.raycastTarget = false;
-        text.font = legacy.font;
-        text.fontStyle = legacy.fontStyle;
-        text.alignment = TextAnchor.MiddleCenter;
+        text.font = font;
+        text.alignment = TextAlignmentOptions.Center;
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 14;
+        text.fontSizeMax = size;
+        text.richText = false;
         text.color = Color.white;
-        text.resizeTextForBestFit = true;
-        text.resizeTextMinSize = 14;
-        text.resizeTextMaxSize = size;
-        text.fontSize = size;
-        text.supportRichText = false;
         text.text = value;
-        return next => text.text = next;
+        return text;
     }
 
-    private Action<string> Row(RectTransform parent, string label, float y, Action click)
+    private TextMeshProUGUI Row(RectTransform parent, string label, float y, Action click)
     {
-        var rect = Box(parent, "Location", parent.rect.width - 4, RowHeight - 2, y);
+        var rect = Box(parent, "Location", parent.rect.width - 4, RowHeight - 2, 0, y);
         var image = rect.gameObject.AddComponent<Image>();
         image.color = new Color(.19f, .26f, .32f, 1);
         var button = rect.gameObject.AddComponent<Button>();
@@ -124,13 +147,14 @@ internal sealed class LocationField
             try { click(); }
             catch (Exception error) { Core.Warn("Location control failed", error); Deals.Close(); }
         }));
-        return Label(rect, label, 26);
+        return Label(rect, label, 26, rect.rect.height, 0);
     }
 
     internal void Dispose()
     {
         if (root == null) return;
         root.gameObject.SetActive(false);
+        wheel?.callback.RemoveAllListeners();
         foreach (var button in controls)
             if (button != null) button.onClick.RemoveAllListeners();
         controls.Clear();
