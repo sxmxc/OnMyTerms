@@ -67,9 +67,9 @@ DualRuntime omits debug symbols and Source Link. A portable PDB can include the 
 1. Check `just version` and bump if needed. Add one section to [CHANGELOG.md](../CHANGELOG.md) headed `## 1.0.1` or `## 1.0.1-beta.1`, using the exact value in `VERSION`. The section body becomes the release notes.
 2. Run `just package`, `just verify` and the [playtest checklist](testing.md). Commit the source changes, changelog, `VERSION`, both DLLs in `packages/mods/` and both versioned ZIPs in `packages/`.
 3. From a clean working tree on the intended branch, run `just release`. It checks that the tag is unused, verifies again and pushes the branch and annotated tag together to `origin`.
-4. Follow the tag run under **Actions → CI**. Once checks pass, GitHub publishes the release with the IL2CPP and Mono ZIPs from the tagged commit. Alpha and beta versions are marked **Pre-release** and never become **Latest**.
+4. Follow **Actions → Release**. The [release workflow](../.github/workflows/release.yml) independently verifies the tagged commit. Once checks pass, GitHub publishes the release with the IL2CPP and Mono ZIPs from the tagged commit. Alpha and beta versions are marked **Pre-release** and never become **Latest**.
 
-To publish an existing tag, open **Actions → CI → Run workflow** on `main` and enter the tag (for example, `v1.0.0`) in `release_tag`. This uses the changelog on `main` and checks the tagged packages again. Leaving the field blank runs checks only. If an upload failed, inspect Releases for a partial draft before retrying. The workflow never replaces an existing release.
+To publish an existing tag, open **Actions → Release → Run workflow** on `main` and enter the tag (for example, `v1.0.0`) in `release_tag`. This uses the changelog on `main` and checks the tagged packages again. If an upload failed, inspect Releases for a partial draft before retrying. The workflow never replaces an existing release.
 
 If the push fails after tagging, keep the local tag. Inspect the branch and tag with the `git ls-remote` command printed by the script. If both landed, stop. If the remote tag is absent and HEAD still matches the intended commit, use the printed atomic push command. Investigate conflicting refs or lack of atomic push support before retrying.
 
