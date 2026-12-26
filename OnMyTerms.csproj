@@ -6,6 +6,11 @@
     <Version>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/VERSION').Trim())</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Deterministic>true</Deterministic>
+    <!-- A portable PDB carries the Git revision through Source Link. Its checksum
+         would change both tracked DLLs after committing the packages. -->
+    <DebugType Condition="'$(Configuration)' == 'DualRuntime'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'DualRuntime'">false</DebugSymbols>
+    <EnableSourceLink Condition="'$(Configuration)' == 'DualRuntime'">false</EnableSourceLink>
     <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
     <UseS1InteropCompiler>true</UseS1InteropCompiler>
     <_CompilerBuild Condition="'$(UseS1InteropCompiler)' == 'true'">true</_CompilerBuild>

@@ -60,6 +60,8 @@ From stable, `just bump alpha` and `just bump beta` start the next patch. Repeat
 
 A matching DLL and ZIP can both be stale. GitHub has no game assemblies to compile against, so run `just verify` locally to catch that case. CI has read-only repository permissions and publishes nothing.
 
+DualRuntime omits debug symbols and Source Link. A portable PDB can include the Git commit ID, and the DLL records the PDB checksum. With those enabled, committing a package can change the next build even when the code is identical. For a local debugging session, use `dotnet build OnMyTerms.csproj -c DualRuntime -p:DebugType=portable -p:DebugSymbols=true`. Use the normal recipes for distribution.
+
 ## Cut a release
 
 1. Check `just version`. Bump only if needed. Run `just package`, then `just verify` and the [playtest checklist](testing.md).
