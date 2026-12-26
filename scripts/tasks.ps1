@@ -1,5 +1,5 @@
 #requires -Version 7
-param([ValidateSet('build','clean','version','bump','package','verify','release')]$Task, $Part, $Channel)
+param([ValidateSet('ci','build','clean','version','bump','package','verify','release')]$Task, $Part, $Channel)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 . ./scripts/version.ps1
@@ -15,7 +15,7 @@ function Invoke-Build {
 function Test-Distributions {
     Invoke-Build
     . ./scripts/packages.ps1
-    Test-Packages packages
+    Test-Packages packages -CompareBuild
     & ./scripts/tests.ps1
 }
 
@@ -43,6 +43,19 @@ switch ($Task) {
         Invoke-Build
         . ./scripts/packages.ps1
         New-Packages
+    }
+    ci {
+        if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match VERSION ($version)."
+        }
+        dotnet tool restore
+        if ($LASTEXITCODE) { throw 'Local tool restore failed.' }
+        dotnet restore ./OnMyTerms.csproj
+        if ($LASTEXITCODE) { throw 'Project restore failed.' }
+        . ./scripts/packages.ps1
+        & ./scripts/syntax.ps1
+        Test-Packages packages
+        & ./scripts/tests.ps1
     }
     verify { Test-Distributions }
     release { . ./scripts/release.ps1 }

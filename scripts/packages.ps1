@@ -1,6 +1,7 @@
 $pin = (Get-Content -Raw .config/dotnet-tools.json | ConvertFrom-Json).tools.s1interop.version
 $cache = (Get-Content -Raw obj/project.assets.json | ConvertFrom-Json -AsHashtable).packageFolders.Keys | Select-Object -First 1
-Add-Type -Path "$cache/s1interop/$pin/tools/net8.0/any/Mono.Cecil.dll"
+$toolDir = "$cache/s1interop/$pin/tools/net8.0/any"
+Add-Type -Path "$toolDir/Mono.Cecil.dll"
 $outputs = @{
     Mono = 'bin/DualRuntime/Mono/netstandard2.1/OnMyTerms_Mono.dll'
     Il2cpp = 'bin/DualRuntime/Il2Cpp/net6.0/OnMyTerms_Il2cpp.dll'
@@ -36,13 +37,15 @@ function Test-Assembly($runtime, $file) {
     } finally { $asm.Dispose() }
 }
 
-function Test-Packages($root) {
+function Test-Packages($root, [switch]$CompareBuild) {
     foreach ($runtime in $outputs.Keys) {
-        $file = $outputs[$runtime]
-        Test-Assembly $runtime $file
         $entry = "mods/OnMyTerms_$runtime.dll"
+        $file = Join-Path $root $entry
+        Test-Assembly $runtime $file
         $hash = (Get-FileHash -LiteralPath $file).Hash
-        if ((Get-FileHash -LiteralPath "$root/$entry").Hash -ne $hash) { throw "Stale or swapped $entry" }
+        if ($CompareBuild -and (Get-FileHash -LiteralPath $outputs[$runtime]).Hash -ne $hash) {
+            throw "Stale $entry. Run just package after rebuilding the mod."
+        }
         $zip = [IO.Compression.ZipFile]::OpenRead("$root/OnMyTerms-$version-$runtime.zip")
         try {
             if ($zip.Entries.Count -ne 1 -or $zip.Entries[0].FullName -cne $entry) { throw "Expected only $entry" }
@@ -67,11 +70,11 @@ function New-Packages {
             try { $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,"$stage/$entry",$entry) }
             finally { $zip.Dispose() }
         }
-        Test-Packages $stage
+        Test-Packages $stage -CompareBuild
         $null = New-Item -ItemType Directory packages/mods -Force
         Copy-Item "$stage/mods/*.dll" packages/mods -Force
         Copy-Item "$stage/*.zip" packages -Force
-        Test-Packages packages
+        Test-Packages packages -CompareBuild
     } finally {
         if ($stage.Parent.FullName -eq (Resolve-Path obj).Path) { Remove-Item -LiteralPath $stage.FullName -Recurse -Force }
     }

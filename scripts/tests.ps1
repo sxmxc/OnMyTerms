@@ -28,6 +28,11 @@ try {
     Copy-Item packages/mods $temp -Recurse
     Copy-Item "packages/OnMyTerms-$version-*.zip" $temp
     Test-Packages $temp
+    # Simulate a newer build while keeping the staged DLL and ZIP identical.
+    $outputs = @{ Mono = 'packages/mods/OnMyTerms_Mono.dll'; Il2cpp = 'packages/mods/OnMyTerms_Il2cpp.dll' }
+    Test-Packages $temp -CompareBuild
+    $outputs.Mono = $outputs.Il2cpp
+    Assert-Rejected { Test-Packages $temp -CompareBuild }
     $mono = "$temp/mods/OnMyTerms_Mono.dll"
     Copy-Item "$temp/mods/OnMyTerms_Il2cpp.dll" $mono -Force
     Assert-Rejected { Test-Packages $temp }
