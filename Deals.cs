@@ -14,7 +14,6 @@ internal sealed class Deals
     private readonly ContractInfo offer;
     private readonly MSGConversation conversation;
     private readonly string original;
-    private readonly DeliveryLocation? cached;
     private readonly DealWindowSelector window;
     private readonly LocationField field = new();
     private string? choice;
@@ -26,13 +25,12 @@ internal sealed class Deals
         offer = owner.OfferedContractInfo;
         conversation = owner.NPC.MSGConversation;
         original = offer.DeliveryLocationGUID;
-        cached = offer.DeliveryLocation;
         window = selector;
     }
 
     private bool Matches(Customer owner, ContractInfo info) =>
         customer != null && customer == owner && customer.CurrentContract == null &&
-        offer == info && customer.OfferedContractInfo == offer && offer.DeliveryLocationGUID == original &&
+        offer == info && customer.OfferedContractInfo == offer && offer.DeliveryLocationGUID == (message == this ? choice : original) &&
         customer.NPC != null && customer.NPC.MSGConversation == conversation &&
         customer.GetComponent<OverrideCustomerDealLocation>() == null && InstanceFinder.IsServer;
 
@@ -94,12 +92,11 @@ internal sealed class Deals
         {
             if (deal is null || deal.choice == null || deal.window == null || !deal.window.IsOpen ||
                 !owner.IsClientInitialized || !deal.conversation.IsOpen || !deal.Matches(owner, owner.OfferedContractInfo)) return;
-            var point = Locations.Resolve(deal.choice);
-            if (point == null) { Core.Warn("Meeting point unavailable. Using customer's choice."); return; }
+            if (Locations.Resolve(deal.choice) == null) { Core.Warn("Meeting point unavailable. Using customer's choice."); return; }
 
-            // The reaction reads the cached object before FishNet queues the server call.
+            // The localized confirmation captures the GUID before FishNet queues acceptance.
             message = deal;
-            deal.offer.DeliveryLocation = point;
+            deal.offer.DeliveryLocationGUID = deal.choice;
             deal.time = selected;
             submitted = deal;
             Core.Trace($"Submitted {deal.choice} for {selected}");
@@ -111,7 +108,11 @@ internal sealed class Deals
     {
         var deal = message;
         message = null;
-        try { if (deal is not null) deal.offer.DeliveryLocation = deal.cached!; }
+        try
+        {
+            if (deal is not null && deal.offer.DeliveryLocationGUID == deal.choice)
+                deal.offer.DeliveryLocationGUID = deal.original;
+        }
         catch (Exception error) { Core.Warn("Could not restore reaction location", error); }
     }
 

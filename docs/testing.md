@@ -5,7 +5,7 @@ Use a test save. Run the same checks on IL2CPP and Mono with one mod DLL install
 ## One deal from start to finish
 
 - [ ] Accept a request without touching the new field. Picking a time should still be the last click.
-- [ ] Negotiate a counteroffer. Pick a distant location, change it, then schedule. Check the confirmation message, quest, map and compass against the last choice.
+- [ ] Negotiate a counteroffer. Pick a distant location, change it, then schedule. For example, change Behind the auto shop to Basketball court. Check that the customer’s next reply, quest, map and compass all reference the court.
 - [ ] Save and reload before the meeting. Follow the customer to the selected point and complete the deal. Check payment and relationship changes.
 
 ## Try to carry a choice into another deal
@@ -17,7 +17,7 @@ Use a test save. Run the same checks on IL2CPP and Mono with one mod DLL install
 
 ## UI and multiplayer
 
-- [ ] Open the field beside the clock. Check that the reset button and named rows appear immediately. Scroll to both ends, then use Previous and Next. Pick a row on the last page and check that the field shows that exact name. Check duplicate names, long labels, clipping and cancel/back at different resolutions and UI scales. Try mouse, keyboard and controller. Opening or dismissing the list must never accept a deal.
+- [ ] Reopen scheduling several times. Check the gap above and below the wheel stays even. Open the field beside the clock. Check that the reset button and named rows appear immediately. Scroll to both ends, then use Previous and Next. Pick a row on the last page and check that the field shows that exact name. Check duplicate names, long labels, clipping and cancel/back at different resolutions and UI scales. Try mouse, keyboard and controller. Opening or dismissing the list must never accept a deal.
 - [ ] Check tutorial and fixed-location customers. If a point becomes unavailable before acceptance, the game should keep the original location.
 - [ ] Host with the mod and join with and without it. Check that only the host sees the field. Compare destinations after a late join and a reconnect.
 - [ ] Schedule different deals simultaneously, then race to accept the same offer. Compare the host’s contract, both players’ markers and the customer’s destination. Repeat with an unmodded host to check vanilla scheduling.
