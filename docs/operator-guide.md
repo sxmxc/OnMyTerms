@@ -31,7 +31,7 @@ One `dotnet build OnMyTerms.csproj -c DualRuntime` produces both files. To test 
 | `just ci` | Run the same source and package checks as GitHub Actions. Requires Git, PowerShell 7, .NET and NuGet access. |
 | `just package` | Rebuild both DLLs and replace the staged copies and current version’s ZIPs. |
 | `just verify` | Rebuild and compare against the existing distributions. Run version and package rejection tests. |
-| `just release` | Verify, tag the current commit and push the branch and tag to `origin`. |
+| `just release` | Verify, tag and push to `origin`. The tag push triggers publication on GitHub. |
 
 ### Version examples
 
@@ -58,15 +58,18 @@ From stable, `just bump alpha` and `just bump beta` start the next patch. Repeat
 
 [CI](../.github/workflows/ci.yml) runs on pushes, pull requests and manual dispatch. The Windows runner calls `./scripts/tasks.ps1 ci` directly. It parses C# and PowerShell, tests version changes, checks both DLLs’ runtime and MelonLoader metadata, and compares each ZIP’s sole entry with its staged DLL. Tag pushes must match `v<VERSION>`.
 
-A matching DLL and ZIP can both be stale. GitHub has no game assemblies to compile against, so run `just verify` locally to catch that case. CI has read-only repository permissions and publishes nothing.
+A matching DLL and ZIP can both be stale. GitHub has no game assemblies to compile against, so run `just verify` locally to catch that case. Checks run with read-only access. Only the publish job gets write access through GitHub’s built-in token.
 
 DualRuntime omits debug symbols and Source Link. A portable PDB can include the Git commit ID, and the DLL records the PDB checksum. With those enabled, committing a package can change the next build even when the code is identical. For a local debugging session, use `dotnet build OnMyTerms.csproj -c DualRuntime -p:DebugType=portable -p:DebugSymbols=true`. Use the normal recipes for distribution.
 
 ## Cut a release
 
-1. Check `just version`. Bump only if needed. Run `just package`, then `just verify` and the [playtest checklist](testing.md).
-2. Review `git status --short`. Include the intended source changes, `VERSION`, both DLLs in `packages/mods/` and both `packages/OnMyTerms-<version>-<runtime>.zip` files in your commit. Packaging leaves older ZIPs in place.
-3. Confirm the working tree is clean, the current branch is correct and `origin` has one push URL. Run `just release` only when ready to push. It checks for an unused tag locally and remotely, verifies again, creates an annotated tag at HEAD and pushes both refs atomically. It does not create a GitHub Release.
+1. Check `just version` and bump if needed. Add one section to [CHANGELOG.md](../CHANGELOG.md) headed `## 1.0.1` or `## 1.0.1-beta.1`, using the exact value in `VERSION`. The section body becomes the release notes.
+2. Run `just package`, `just verify` and the [playtest checklist](testing.md). Commit the source changes, changelog, `VERSION`, both DLLs in `packages/mods/` and both versioned ZIPs in `packages/`.
+3. From a clean working tree on the intended branch, run `just release`. It checks that the tag is unused, verifies again and pushes the branch and annotated tag together to `origin`.
+4. Follow the tag run under **Actions → CI**. Once checks pass, GitHub publishes the release with the IL2CPP and Mono ZIPs from the tagged commit. Alpha and beta versions are marked **Pre-release** and never become **Latest**.
+
+To publish an existing tag, open **Actions → CI → Run workflow** on `main` and enter the tag (for example, `v1.0.0`) in `release_tag`. This uses the changelog on `main` and checks the tagged packages again. Leaving the field blank runs checks only. If an upload failed, inspect Releases for a partial draft before retrying. The workflow never replaces an existing release.
 
 If the push fails after tagging, keep the local tag. Inspect the branch and tag with the `git ls-remote` command printed by the script. If both landed, stop. If the remote tag is absent and HEAD still matches the intended commit, use the printed atomic push command. Investigate conflicting refs or lack of atomic push support before retrying.
 

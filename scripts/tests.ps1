@@ -28,6 +28,40 @@ try {
     Copy-Item packages/mods $temp -Recurse
     Copy-Item "packages/OnMyTerms-$version-*.zip" $temp
     Test-Packages $temp
+    # Exercise the publisher with a local stand-in for GitHub CLI.
+    $capture = @{}
+    function gh {
+        Set-Variable -Scope 1 -Name LASTEXITCODE -Value 0
+        if ($args[0] -eq 'api') { return 'checked' }
+        $capture.Command = $args
+        $capture.Notes = (Get-Content -Raw -LiteralPath $args[([array]::IndexOf($args,'--notes-file') + 1)]).Trim()
+    }
+    $null = New-Item -ItemType Directory "$temp/scripts","$temp/packages"
+    Copy-Item scripts/github-release.ps1,scripts/version.ps1,scripts/changelog.ps1 "$temp/scripts"
+    $publish = "$temp/scripts/github-release.ps1"
+    foreach ($v in '1.2.3','1.2.3-alpha.1','1.2.3-beta.2') {
+        Set-Content "$temp/VERSION" $v
+        Set-Content "$temp/CHANGELOG.md" @('# Changelog','## Unreleased','Next',"## $v","Notes for $v",'## 1.2.2','Old')
+        Assert-Rejected { & $publish "v$v" checked $temp }
+        foreach ($runtime in 'Il2cpp','Mono') {
+            Copy-Item "packages/OnMyTerms-$version-$runtime.zip" "$temp/packages/OnMyTerms-$v-$runtime.zip"
+        }
+        $capture.Clear()
+        & $publish "v$v" checked $temp
+        $command = $capture.Command
+        $preview = $v -ne '1.2.3'
+        if (($command[0..2] -join ' ') -cne "release create v$v" -or $capture.Notes -cne "Notes for $v" -or
+            ($command -contains '--prerelease') -ne $preview -or ($command -contains '--latest=false') -ne $preview -or
+            (Split-Path $command[-2] -Leaf) -cne "OnMyTerms-$v-Il2cpp.zip" -or
+            (Split-Path $command[-1] -Leaf) -cne "OnMyTerms-$v-Mono.zip") { throw "Wrong release command for $v" }
+    }
+    Assert-Rejected { & $publish v1.2.4 checked $temp }
+    Assert-Rejected { & $publish "v$v" moved $temp }
+    foreach ($invalid in '## Other',"## $v","## $v`nFirst`n## $v`nSecond") {
+        Set-Content "$temp/CHANGELOG.md" $invalid
+        Assert-Rejected { & $publish "v$v" checked $temp }
+    }
+    Write-Host 'Release tests passed.'
     # Simulate a newer build while keeping the staged DLL and ZIP identical.
     $outputs = @{ Mono = 'packages/mods/OnMyTerms_Mono.dll'; Il2cpp = 'packages/mods/OnMyTerms_Il2cpp.dll' }
     Test-Packages $temp -CompareBuild

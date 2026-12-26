@@ -45,6 +45,8 @@ switch ($Task) {
         New-Packages
     }
     ci {
+        . ./scripts/changelog.ps1
+        $null = Get-ReleaseNotes $version
         if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") {
             throw "Tag $env:GITHUB_REF_NAME does not match VERSION ($version)."
         }

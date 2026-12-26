@@ -14,6 +14,8 @@ if ($remote.Count -ne 1) { throw 'Expected one origin push URL.' }
 Assert-Clean
 $tag = "v$version"
 $ref = "refs/tags/$tag"
+. "$PSScriptRoot/changelog.ps1"
+$null = Get-ReleaseNotes $version
 if ((Invoke-Git tag --list $tag) -or (Invoke-Git ls-remote --refs -- $remote[0] $ref)) { throw "$tag already exists." }
 Test-Distributions
 Assert-Clean
