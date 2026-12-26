@@ -6,12 +6,12 @@ The field starts with the customer’s suggested location. Pick a time to accept
 
 ## Install
 
-This alpha targets **Schedule I 0.4.8**. Both builds have been checked against 0.4.8f10. In-game testing is still pending.
+On My Terms targets **Schedule I 0.4.8**. Both runtime builds use game references from 0.4.8f10.
 
 1. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) and start the game once. The mod was built with 0.7.5.
 2. Extract [S1API.Forked 3.3.0](https://github.com/ifBars/S1API/releases/tag/v3.3.0) into the game folder. Include `Mods`, `Plugins` and `UserLibs`. IL2CPP needs `UserLibs/S1Interop.Runtime.dll`.
-3. Find **Game Type** in `MelonLoader/Latest.log`. Download **one** ZIP from [packages](packages/) using the table below.
-4. Close the game, remove any older `OnMyTerms_*.dll` from `Mods`, and extract the ZIP beside `Schedule I.exe`.
+3. Find **Game Type** in `MelonLoader/Latest.log`. Download **one** ZIP for the [current version](VERSION) from [packages](packages/) using the table below.
+4. Close the game. In **Vortex**, replace any older version with the new ZIP, enable it and deploy. For a **manual install**, remove any older `OnMyTerms_*.dll` from `Mods` and extract the ZIP beside `Schedule I.exe`.
 
 | Game Type | Steam branch | ZIP ending |
 | --- | --- | --- |
