@@ -1,5 +1,8 @@
 # On My Terms
 
+[![CI](https://github.com/sxmxc/OnMyTerms/actions/workflows/ci.yml/badge.svg)](https://github.com/sxmxc/OnMyTerms/actions/workflows/ci.yml)
+[![Release](https://github.com/sxmxc/OnMyTerms/actions/workflows/release.yml/badge.svg)](https://github.com/sxmxc/OnMyTerms/actions/workflows/release.yml)
+
 Pick where to meet a customer in Schedule I. A **Meeting Location** field appears beside the clock when you accept a request or finish negotiating a counteroffer.
 
 The field starts with the customer’s suggested location. Pick a time to accept it, or open the field and use the mouse wheel or **Previous** and **Next** to browse. Choose a spot, then pick a time. **Customer’s Choice** at the top restores the original location. Canceling the window resets the choice.
