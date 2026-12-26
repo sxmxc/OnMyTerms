@@ -22,11 +22,11 @@ jobs:
     outputs:
       commit: ${{ steps.revision.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - name: Check syntax, versions and both runtime packages
@@ -47,12 +47,12 @@ jobs:
     concurrency: release-${{ inputs.release_tag || github.ref_name }}
     steps:
       # A backfill uses the current changelog and publishing script, even for older tags.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: scripts
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.check.outputs.commit }}
           path: verified
