@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Fixed an IL2CPP startup failure (`S1IC040`) that prevented MelonLoader from loading On My Terms when Unity wrapper IDs differed between installations.
+- Mono players can stay on 1.0.0. Gameplay is unchanged on both runtimes.
+
 ## 1.0.0
 
 Choose where to meet a customer directly from the phone’s scheduling screen.

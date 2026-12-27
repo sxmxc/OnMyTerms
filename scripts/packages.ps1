@@ -25,6 +25,9 @@ function Test-Assembly($runtime, $file) {
             if ($name -cnotin $refs.Name) { throw "Missing $name in $file" }
         }
         $native = $runtime -eq 'Il2cpp'
+        if ($native -and 'S1Interop.Compiler.Generated.S1InteropEventRepair' -in $asm.MainModule.GetTypeReferences().FullName) {
+            throw "Machine-specific S1Interop event repairs in $file"
+        }
         # MelonLoader 0.7.5 serializes CompatibleDomains as an Int32 after the attribute prolog.
         $domain = [BitConverter]::ToInt32($attributes.MelonPlatformDomainAttribute.GetBlob(), 2)
         if ($domain -ne (1 + [int]$native) -or

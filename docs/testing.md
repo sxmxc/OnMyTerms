@@ -2,6 +2,10 @@
 
 Use a test save. Run the same checks on IL2CPP and Mono with one mod DLL installed. Record the mod version, game build, runtime and host/client role. For location mismatches, enable `OnMyTerms.DebugLogs` in MelonPreferences and save the relevant lines from `MelonLoader/Latest.log`.
 
+## Startup
+
+- [ ] On IL2CPP, try the same packaged DLL on two installations with independently generated MelonLoader wrappers. Confirm both logs show On My Terms initializing without S1IC040 and the scheduling field appears for the host.
+
 ## One deal from start to finish
 
 - [ ] Accept a request without touching the new field. Picking a time should still be the last click.

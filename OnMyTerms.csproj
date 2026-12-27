@@ -310,4 +310,13 @@
     <S1InteropCompilerNativeManaged>$(Il2CppAssembliesPath)</S1InteropCompilerNativeManaged>
   </PropertyGroup>
   <Import Project=".s1interop/S1Interop.Compiler.targets" Condition="'$(_CompilerBuild)' == 'true'" />
+
+  <!-- S1Interop 0.1.0 emits repairs for unrelated Unity events pinned to the
+       build machine's wrapper MVIDs. We only subscribe to managed S1API events. -->
+  <Target Name="ExcludeUnusedEventRepairs" AfterTargets="S1InteropLowerSources"
+          Condition="'$(_TargetsIl2Cpp)' == 'true'">
+    <ItemGroup>
+      <Compile Remove="$(_S1CompilerOutput)\sources\*_EventRepairs.g.g.cs" />
+    </ItemGroup>
+  </Target>
 </Project>
